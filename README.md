@@ -51,7 +51,7 @@ Without an SD card everything still works, nothing is saved.
 
 ## Building
 
-Requires devkitPPC and libogc (devkitPro):
+Requires devkitPPC and libogc2 (devkitPro):
 
 ```bash
 export DEVKITPRO=/opt/devkitpro DEVKITPPC=/opt/devkitpro/devkitPPC

@@ -26,7 +26,7 @@ float zt_tick;
 Input zt_in;
 
 static volatile int quit;
-static void on_reset(u32 irq, void *ctx) { (void)irq; (void)ctx; quit = 1; }
+static void on_reset(void) { quit = 1; }
 static void on_power(void) { quit = 1; }
 
 /* ---------------------------------------------------------------- the page around the canvas */
@@ -203,7 +203,7 @@ int main(int argc, char **argv) {
     srand(1234);
     for (int i = 0; i < 24; i++) stats_add_game(60 + i * 9 + (int)(frand() * 45), 3 + i / 4, 8 + i, 70 + frand() * 25);
 #else
-    srand((unsigned)SYS_Time());
+    srand((unsigned)gettime());
 #endif
     game_init();
     WIIUPDATE_SetAppPath(argc > 0 ? argv[0] : NULL);
