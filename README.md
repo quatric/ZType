@@ -108,3 +108,11 @@ tools/install_avenir.sh # optional, macOS: use Avenir like the original (license
 - Music: put `endure.ogg` / `orientation.ogg` in `sd:/apps/typeshot/music/`; they stream during a game (synth loop if absent)
 - Own text: put `text.txt` in `sd:/apps/typeshot/` and pick "load your own text"
 - Keyboard: Enter = EMP/select, Backspace = cancel target, Esc = pause, arrows = menus, `I` on the title = credits
+
+
+---
+
+## Contact
+
+- Email: quatricsoftware@gmail.com
+- Discord: https://discord.gg/GDsUqK498S
