@@ -13,8 +13,8 @@ typedef struct {
     void (*ok)(void);
     void (*left)(void);
     void (*right)(void);
-    float y;        /* 0 = not set, the next free position is used */
-    float alpha;    /* 0 = not set */
+    float y;     /* 0 = not set, the next free position is used */
+    float alpha; /* 0 = not set */
 } MenuItem;
 
 static struct {
@@ -22,68 +22,128 @@ static struct {
     MenuItem items[6];
     int count, current;
     float scale, alpha, y, width;
-    float clear_alpha;              /* clearColor: rgba(0,0,0,a) */
-    float scroll;                   /* stars scroll (title, credits) */
-    float transition;               /* title: 0..1 while a game starts */
+    float clear_alpha; /* clearColor: rgba(0,0,0,a) */
+    float scroll;      /* stars scroll (title, credits) */
+    float transition;  /* title: 0..1 while a game starts */
     float player_y;
-    Timer timer;                    /* game over: input is locked for 1.5s, graph animation */
+    Timer timer; /* game over: input is locked for 1.5s, graph animation */
     char msg_title[48], msg_text[320];
 } M;
 
 enum { MODAL_NONE, MODAL_OPEN, MODAL_CLOSING };
-static int modal_state;             /* the "my stats" card */
+static int modal_state; /* the "my stats" card */
 static Timer modal_timer;
 static float sound_volume = 0.5f, music_volume = 0.5f;
 
 /* ---------------------------------------------------------------- item texts and actions */
 
-static const char *t_new_game(void) { return "new game"; }
-static const char *t_settings(void) { return "settings"; }
-static const char *t_stats(void) { return "my stats"; }
-static const char *t_load_text(void) { return game_has_custom_words() ? "try a different text" : "load your own text"; }
-static const char *t_back(void) { return "back to title"; }
-static const char *t_resume(void) { return "resume"; }
-static const char *t_sound(void) { static char b[8]; snprintf(b, sizeof(b), "%d%%", (int)(sound_volume * 100 + 0.5f)); return b; }
-static const char *t_music(void) { static char b[8]; snprintf(b, sizeof(b), "%d%%", (int)(music_volume * 100 + 0.5f)); return b; }
+static const char *t_new_game(void)
+{
+    return "new game";
+}
+static const char *t_settings(void)
+{
+    return "settings";
+}
+static const char *t_stats(void)
+{
+    return "my stats";
+}
+static const char *t_load_text(void)
+{
+    return game_has_custom_words() ? "try a different text" : "load your own text";
+}
+static const char *t_back(void)
+{
+    return "back to title";
+}
+static const char *t_resume(void)
+{
+    return "resume";
+}
+static const char *t_sound(void)
+{
+    static char b[8];
+    snprintf(b, sizeof(b), "%d%%", (int)(sound_volume * 100 + 0.5f));
+    return b;
+}
+static const char *t_music(void)
+{
+    static char b[8];
+    snprintf(b, sizeof(b), "%d%%", (int)(music_volume * 100 + 0.5f));
+    return b;
+}
 
-static void ok_new_game(void) { game_set_game(); }
-static void ok_settings(void) { menu_open_settings(); }
-static void ok_stats(void) { menu_open_stats(); }
-static void ok_back(void) { game_set_title(); }
-static void ok_resume(void) { menu_close(); }
+static void ok_new_game(void)
+{
+    game_set_game();
+}
+static void ok_settings(void)
+{
+    menu_open_settings();
+}
+static void ok_stats(void)
+{
+    menu_open_stats();
+}
+static void ok_back(void)
+{
+    game_set_title();
+}
+static void ok_resume(void)
+{
+    menu_close();
+}
 
-static void apply_volumes(void) {
+static void apply_volumes(void)
+{
     sound_set_volumes(sound_volume, music_volume);
     stats_set_volumes(sound_volume, music_volume);
 }
-static void sound_left(void) { sound_volume = flimit(sound_volume - 0.1f, 0, 1); apply_volumes(); }
-static void sound_right(void) { sound_volume = flimit(sound_volume + 0.1f, 0, 1); apply_volumes(); }
-static void music_left(void) { music_volume = flimit(music_volume - 0.1f, 0, 1); apply_volumes(); }
-static void music_right(void) { music_volume = flimit(music_volume + 0.1f, 0, 1); apply_volumes(); }
+static void sound_left(void)
+{
+    sound_volume = flimit(sound_volume - 0.1f, 0, 1);
+    apply_volumes();
+}
+static void sound_right(void)
+{
+    sound_volume = flimit(sound_volume + 0.1f, 0, 1);
+    apply_volumes();
+}
+static void music_left(void)
+{
+    music_volume = flimit(music_volume - 0.1f, 0, 1);
+    apply_volumes();
+}
+static void music_right(void)
+{
+    music_volume = flimit(music_volume + 0.1f, 0, 1);
+    apply_volumes();
+}
 
-static void ok_load_text(void) {
+static void ok_load_text(void)
+{
     char *txt = stats_read_text();
     if (!txt) {
-        menu_open_message("LOAD YOUR OWN TEXT",
-                          "Put a text file named text.txt into\n"
-                          "sd:/apps/typeshot/ on your SD card,\n"
-                          "then pick this entry again.\n\n"
-                          "The words of your text become the\n"
-                          "enemies.");
+        menu_open_message("LOAD YOUR OWN TEXT", "Put a text file named text.txt into\n"
+                                                "sd:/apps/typeshot/ on your SD card,\n"
+                                                "then pick this entry again.\n\n"
+                                                "The words of your text become the\n"
+                                                "enemies.");
         return;
     }
     int n = game_load_words(txt);
     free(txt);
     if (n == 0)
-        menu_open_message("LOAD YOUR OWN TEXT",
-                          "That text has fewer than 8 usable\n"
-                          "words. Add some more to text.txt\n"
-                          "and try again.");
+        menu_open_message("LOAD YOUR OWN TEXT", "That text has fewer than 8 usable\n"
+                                                "words. Add some more to text.txt\n"
+                                                "and try again.");
 }
 
 /* ---------------------------------------------------------------- Menu base */
 
-static void menu_reset(MenuKind kind, float scale) {
+static void menu_reset(MenuKind kind, float scale)
+{
     memset(&M, 0, sizeof(M));
     M.kind = kind;
     M.scale = scale;
@@ -93,13 +153,15 @@ static void menu_reset(MenuKind kind, float scale) {
     timer_init(&M.timer, 0);
 }
 
-static void add_item(const char *(*text)(void), void (*ok)(void)) {
+static void add_item(const char *(*text)(void), void (*ok)(void))
+{
     M.items[M.count].text = text;
     M.items[M.count].ok = ok;
     M.count++;
 }
 
-static void menu_base_update(void) {
+static void menu_base_update(void)
+{
     if (zt_in.up) M.current--;
     if (zt_in.down) M.current++;
     M.current = (int)flimit((float)M.current, 0, (float)(M.count - 1));
@@ -109,7 +171,8 @@ static void menu_base_update(void) {
     if (zt_in.ok && it->ok) it->ok();
 }
 
-static void menu_base_draw(void) {
+static void menu_base_draw(void)
+{
     gx_save();
     if (M.clear_alpha > 0) {
         gx_alpha(M.clear_alpha);
@@ -131,7 +194,8 @@ static void menu_base_draw(void) {
 
 /* ---------------------------------------------------------------- title */
 
-void menu_open_title(void) {
+void menu_open_title(void)
+{
     menu_reset(MENU_TITLE, 0.75f);
     add_item(t_new_game, ok_new_game);
     add_item(t_settings, ok_settings);
@@ -149,17 +213,19 @@ void menu_open_title(void) {
     modal_state = MODAL_NONE;
 }
 
-static void title_update(void) {
+static void title_update(void)
+{
     if (zg.has_transition) return;
     menu_base_update();
     if (M.kind != MENU_TITLE) return;
     if (zt_in.info) menu_open_about(M.scroll);
 }
 
-static void title_draw(void) {
+static void title_draw(void)
+{
     float t = M.transition;
     float a = M.alpha + sinf(t * ZT_PI) * (1 - frand() * 0.5f);
-    if (a >= 0 && a <= 1) gx_alpha(a);          /* canvas ignores out-of-range alpha values */
+    if (a >= 0 && a <= 1) gx_alpha(a); /* canvas ignores out-of-range alpha values */
 
     M.scroll += zt_tick * 10;
     M.scroll = fmodf(M.scroll, (float)STARS_SRC_H);
@@ -207,7 +273,8 @@ static void title_draw(void) {
 
 /* ---------------------------------------------------------------- settings / pause */
 
-void menu_open_settings(void) {
+void menu_open_settings(void)
+{
     int in_game = zg.mode == MODE_GAME;
     menu_reset(MENU_SETTINGS, 0.8f);
     M.clear_alpha = 0.8f;
@@ -224,19 +291,21 @@ void menu_open_settings(void) {
     M.items[1].y = 290 / M.scale;
     float low = CANVAS_H - 220;
     M.items[2].y = (low > 490 ? low : 490) / M.scale;
-    M.current = 2;                        /* like hovering the first button; Enter resumes / goes back */
+    M.current = 2; /* like hovering the first button; Enter resumes / goes back */
     sound_volume = stats_sound_volume();
     music_volume = stats_music_volume();
 }
 
-static void settings_draw(void) {
+static void settings_draw(void)
+{
     M.width = CANVAS_W / M.scale;
     menu_base_draw();
 
     gx_save();
     gx_scale(0.85f, 0.85f);
     gx_alpha(0.5f);
-    ui_text(FONT_36_WHITE, zg.mode != MODE_GAME ? "SETTINGS" : "GAME PAUSED", CANVAS_W / 2 / 0.85f, 60 / 0.85f, ALIGN_CENTER);
+    ui_text(FONT_36_WHITE, zg.mode != MODE_GAME ? "SETTINGS" : "GAME PAUSED", CANVAS_W / 2 / 0.85f, 60 / 0.85f,
+            ALIGN_CENTER);
     gx_restore();
 
     gx_save();
@@ -257,7 +326,8 @@ static void settings_draw(void) {
 
 /* ---------------------------------------------------------------- credits and messages */
 
-void menu_open_about(float scroll) {
+void menu_open_about(float scroll)
+{
     menu_reset(MENU_ABOUT, 0.75f);
     add_item(t_back, ok_back);
     M.current = 0;
@@ -266,7 +336,8 @@ void menu_open_about(float scroll) {
     M.scroll = scroll;
 }
 
-void menu_open_message(const char *title, const char *text) {
+void menu_open_message(const char *title, const char *text)
+{
     menu_reset(MENU_MESSAGE, 0.75f);
     add_item(t_back, ok_back);
     M.width = CANVAS_W / M.scale;
@@ -275,19 +346,22 @@ void menu_open_message(const char *title, const char *text) {
     snprintf(M.msg_text, sizeof(M.msg_text), "%s", text);
 }
 
-static void stars_background(void) {
+static void stars_background(void)
+{
     M.scroll += zt_tick * 10;
     M.scroll = fmodf(M.scroll, (float)STARS_SRC_H);
     game_draw_stars(M.scroll);
 }
 
-static void about_draw(void) {
+static void about_draw(void)
+{
     stars_background();
     gx_image(TEX_CREDITS, 32, 32);
     menu_base_draw();
 }
 
-static void message_draw(void) {
+static void message_draw(void)
+{
     stars_background();
     ui_text(FONT_36_WHITE, M.msg_title, 32, 32, ALIGN_LEFT);
     ui_text(FONT_18_WHITE, M.msg_text, 32, 110, ALIGN_LEFT);
@@ -296,21 +370,24 @@ static void message_draw(void) {
 
 /* ---------------------------------------------------------------- game over */
 
-void menu_open_game_over(void) {
+void menu_open_game_over(void)
+{
     menu_reset(MENU_GAMEOVER, 0.75f);
     add_item(t_back, ok_back);
     M.y = (CANVAS_H - 130) / M.scale;
     M.width = CANVAS_W / M.scale;
 }
 
-static float round_to_magnitude(float n) {
+static float round_to_magnitude(float n)
+{
     if (n <= 0) return 1;
     float mag = powf(10, floorf(log10f(n)));
     return ceilf(n * 10 / mag) * mag / 10;
 }
 
 /* StatsView.drawGraph: the trend of the last games */
-static void stats_view_draw(float x, float y) {
+static void stats_view_draw(float x, float y)
+{
     int total = stats_game_count();
     int first = total > 30 ? total - 30 : 0;
     int n = total - first;
@@ -361,13 +438,18 @@ static void stats_view_draw(float x, float y) {
     }
 }
 
-static void zero_fill(char *out, size_t n, int v, int digits) { snprintf(out, n, "%0*d", digits, v); }
+static void zero_fill(char *out, size_t n, int v, int digits)
+{
+    snprintf(out, n, "%0*d", digits, v);
+}
 
-static void game_over_update(void) {
+static void game_over_update(void)
+{
     if (timer_delta(&M.timer) > 1.5f) menu_base_update();
 }
 
-static void game_over_draw(void) {
+static void game_over_draw(void)
+{
     menu_base_draw();
 
     float ys = 25;
@@ -401,8 +483,10 @@ static void game_over_draw(void) {
     gx_fill(24, ys + 70, 432, 2, 0x4DFED2);
 
     float r = floorf(acc * 10 + 0.5f) / 10;
-    if (r == floorf(r)) snprintf(buf, sizeof(buf), "%d%%", (int)r);
-    else snprintf(buf, sizeof(buf), "%.1f%%", r);
+    if (r == floorf(r))
+        snprintf(buf, sizeof(buf), "%d%%", (int)r);
+    else
+        snprintf(buf, sizeof(buf), "%.1f%%", r);
     ui_text(FONT_36_BLUE, buf, 24, ys + 165, ALIGN_LEFT);
     snprintf(buf, sizeof(buf), "%d", zg.longestStreak);
     ui_text(FONT_36_BLUE, buf, 252, ys + 165, ALIGN_LEFT);
@@ -419,12 +503,14 @@ static void game_over_draw(void) {
  */
 #define FRAME_H 480.0f
 
-void menu_open_stats(void) {
+void menu_open_stats(void)
+{
     modal_state = MODAL_OPEN;
     timer_init(&modal_timer, 0);
 }
 
-static void modal_update(void) {
+static void modal_update(void)
+{
     float age = timer_delta(&modal_timer);
     if (modal_state == MODAL_OPEN) {
         if (age > 0.4f && (zt_in.ok || zt_in.menu || zt_in.back || zt_in.enter || zt_in.click)) {
@@ -436,13 +522,15 @@ static void modal_update(void) {
     }
 }
 
-static float ease_css(float t) {                 /* transition: width .3s ease-in-out */
+static float ease_css(float t)
+{ /* transition: width .3s ease-in-out */
     t = flimit(t, 0, 1);
     return t * t * (3 - 2 * t);
 }
 
-static void stats_card_content(float width) {
-    const float height = FRAME_H - 64 - 128;     /* canvas.height - 128 */
+static void stats_card_content(float width)
+{
+    const float height = FRAME_H - 64 - 128; /* canvas.height - 128 */
     const u32 ink = 0x555555;
     int n = stats_game_count();
     if (!n) {
@@ -485,7 +573,8 @@ static void stats_card_content(float width) {
     }
 }
 
-void menu_draw_overlay(void) {
+void menu_draw_overlay(void)
+{
     if (modal_state == MODAL_NONE) return;
     float W = gx_page_width() / 1.5f;
     float age = timer_delta(&modal_timer);
@@ -522,53 +611,89 @@ void menu_draw_overlay(void) {
 
 /* ---------------------------------------------------------------- dispatch */
 
-MenuKind menu_kind(void) { return M.kind; }
-int menu_active(void) { return M.kind != MENU_NONE; }
-int menu_modal_open(void) { return modal_state != MODAL_NONE; }
+MenuKind menu_kind(void)
+{
+    return M.kind;
+}
+int menu_active(void)
+{
+    return M.kind != MENU_NONE;
+}
+int menu_modal_open(void)
+{
+    return modal_state != MODAL_NONE;
+}
 
-void menu_close(void) {
+void menu_close(void)
+{
     M.kind = MENU_NONE;
     M.count = 0;
 }
 
-void menu_update(void) {
+void menu_update(void)
+{
     if (modal_state != MODAL_NONE) {
         modal_update();
         return;
     }
     switch (M.kind) {
-    case MENU_TITLE: title_update(); break;
-    case MENU_GAMEOVER: game_over_update(); break;
-    case MENU_NONE: break;
-    default: menu_base_update(); break;
+    case MENU_TITLE:
+        title_update();
+        break;
+    case MENU_GAMEOVER:
+        game_over_update();
+        break;
+    case MENU_NONE:
+        break;
+    default:
+        menu_base_update();
+        break;
     }
 }
 
-void menu_draw(void) {
+void menu_draw(void)
+{
     switch (M.kind) {
-    case MENU_TITLE: title_draw(); break;
-    case MENU_SETTINGS: settings_draw(); break;
-    case MENU_ABOUT: about_draw(); break;
-    case MENU_MESSAGE: message_draw(); break;
-    case MENU_GAMEOVER: game_over_draw(); break;
-    default: break;
+    case MENU_TITLE:
+        title_draw();
+        break;
+    case MENU_SETTINGS:
+        settings_draw();
+        break;
+    case MENU_ABOUT:
+        about_draw();
+        break;
+    case MENU_MESSAGE:
+        message_draw();
+        break;
+    case MENU_GAMEOVER:
+        game_over_draw();
+        break;
+    default:
+        break;
     }
 }
 
-float menu_scroll(int *has_scroll) {
+float menu_scroll(int *has_scroll)
+{
     *has_scroll = M.kind == MENU_TITLE || M.kind == MENU_ABOUT;
     return M.scroll;
 }
 
-void menu_set_transition(float transition, float alpha, float *player_y) {
+void menu_set_transition(float transition, float alpha, float *player_y)
+{
     if (M.kind != MENU_TITLE) return;
     M.transition = transition;
     M.alpha = alpha;
     if (player_y) M.player_y = *player_y;
 }
 
-float menu_title_player_y(void) { return M.player_y; }
+float menu_title_player_y(void)
+{
+    return M.player_y;
+}
 
-float menu_game_over_age(void) {
+float menu_game_over_age(void)
+{
     return M.kind == MENU_GAMEOVER ? timer_delta(&M.timer) : 0;
 }

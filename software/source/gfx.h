@@ -3,17 +3,17 @@
 #include <stdint.h>
 
 /* Screen buffer is 640x480; the ZType playfield is a 320x480 (2:3) column, full screen height, centred on it. */
-#define SW 640
-#define SH 480
-#define FX 160
-#define FY 0
-#define FW 320
-#define FH 480
+#define SW           640
+#define SH           480
+#define FX           160
+#define FY           0
+#define FW           320
+#define FH           480
 
-#define RGB(r,g,b) ((uint32_t)(((r)<<16)|((g)<<8)|(b)))
-#define CR(c) (((c)>>16)&255)
-#define CG(c) (((c)>>8)&255)
-#define CB(c) ((c)&255)
+#define RGB(r, g, b) ((uint32_t)(((r) << 16) | ((g) << 8) | (b)))
+#define CR(c)        (((c) >> 16) & 255)
+#define CG(c)        (((c) >> 8) & 255)
+#define CB(c)        ((c) & 255)
 
 extern uint32_t fb[SH][SW];
 
@@ -42,6 +42,12 @@ float text_h(Font *f);
 void text(Font *f, float x, float y, const char *s, uint32_t c, int a, float sp, int align);
 void text_add(Font *f, float x, float y, const char *s, uint32_t c, int a, float sp, int align);
 
-static inline float clampf(float v, float lo, float hi) { return v < lo ? lo : v > hi ? hi : v; }
-static inline int clampi(int v, int lo, int hi) { return v < lo ? lo : v > hi ? hi : v; }
+static inline float clampf(float v, float lo, float hi)
+{
+    return v < lo ? lo : v > hi ? hi : v;
+}
+static inline int clampi(int v, int lo, int hi)
+{
+    return v < lo ? lo : v > hi ? hi : v;
+}
 #endif

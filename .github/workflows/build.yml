@@ -24,7 +24,7 @@ jobs:
       - name: Package for Homebrew Channel
         run: |
           mkdir -p dist/apps/typeshot
-          cp zType-wii-xz.dol dist/apps/typeshot/boot.dol
+          cp ./*-xz.dol dist/apps/typeshot/boot.dol
           cp apps/typeshot/meta.xml dist/apps/typeshot/
           cp apps/typeshot/icon.png dist/apps/typeshot/
       - uses: actions/upload-artifact@v4

@@ -15,17 +15,27 @@ ZGame zg;
 
 /* ---------------------------------------------------------------- constants of the original */
 
-#define SYS_W CANVAS_W
-#define SYS_H CANVAS_H
-#define KB_DRAW_SCALE 0.75f            /* ig.Keyboard.drawScale: 480 / 640 */
-#define KB_Y 896.0f                    /* 720 / 0.75 - 64 */
-#define PLAYER_SY (SYS_H - 64 * KB_DRAW_SCALE - 30)
+#define SYS_W         CANVAS_W
+#define SYS_H         CANVAS_H
+#define KB_DRAW_SCALE 0.75f  /* ig.Keyboard.drawScale: 480 / 640 */
+#define KB_Y          896.0f /* 720 / 0.75 - 64 */
+#define PLAYER_SY     (SYS_H - 64 * KB_DRAW_SCALE - 30)
 
 enum { TYPE_NONE = 0, TYPE_A = 1, TYPE_B = 2 };
 
 typedef enum {
-    ENT_PLAYER, ENT_PLASMA, ENT_MINE, ENT_MISSLE, ENT_DESTROYER, ENT_OPPRESSOR, ENT_BULLET,
-    ENT_PARTICLE, ENT_SPARK, ENT_HUGE, ENT_HUGE_GLITCH, ENT_EMP
+    ENT_PLAYER,
+    ENT_PLASMA,
+    ENT_MINE,
+    ENT_MISSLE,
+    ENT_DESTROYER,
+    ENT_OPPRESSOR,
+    ENT_BULLET,
+    ENT_PARTICLE,
+    ENT_SPARK,
+    ENT_HUGE,
+    ENT_HUGE_GLITCH,
+    ENT_EMP
 } EntType;
 
 /* ---------------------------------------------------------------- ig.Animation */
@@ -41,7 +51,8 @@ typedef struct {
     int flipx, flipy;
 } Anim;
 
-static void anim_init(Anim *a, const int *seq, int len, float frameTime, int stop) {
+static void anim_init(Anim *a, const int *seq, int len, float frameTime, int stop)
+{
     memset(a, 0, sizeof(*a));
     a->seq = seq;
     a->len = len;
@@ -52,10 +63,12 @@ static void anim_init(Anim *a, const int *seq, int len, float frameTime, int sto
     a->alpha = 1.0f;
 }
 
-static void anim_update(Anim *a) {
+static void anim_update(Anim *a)
+{
     int frameTotal = (int)floorf(timer_delta(&a->timer) / a->frameTime);
     a->loopCount = (int)floorf((float)frameTotal / a->len);
-    if (a->stop && a->loopCount > 0) a->frame = a->len - 1;
+    if (a->stop && a->loopCount > 0)
+        a->frame = a->len - 1;
     else {
         a->frame = frameTotal % a->len;
         if (a->frame < 0) a->frame += a->len;
@@ -63,14 +76,16 @@ static void anim_update(Anim *a) {
     a->tile = a->seq[a->frame];
 }
 
-static void anim_rewind(Anim *a) {
+static void anim_rewind(Anim *a)
+{
     timer_set(&a->timer, 0);
     a->loopCount = 0;
     a->frame = 0;
     a->tile = a->seq[0];
 }
 
-static void anim_goto_frame(Anim *a, int f) {
+static void anim_goto_frame(Anim *a, int f)
+{
     timer_set(&a->timer, a->frameTime * -f - 0.0001f);
     anim_update(a);
 }
@@ -78,11 +93,11 @@ static void anim_goto_frame(Anim *a, int f) {
 /* ---------------------------------------------------------------- entities */
 
 struct Entity {
-    int type;                 /* EntType */
+    int type; /* EntType */
     int id, used, killed;
-    int ety, checkAgainst;       /* ig.Entity.type / checkAgainst flags */
+    int ety, checkAgainst; /* ig.Entity.type / checkAgainst flags */
     float x, y, vx, vy;
-    float sx, sy, ox, oy;     /* size, offset */
+    float sx, sy, ox, oy; /* size, offset */
     float fx, fy, maxvx, maxvy;
     float health;
 
@@ -126,7 +141,8 @@ static const int SEQ_SHOOT[] = {3, 2, 1, 0};
 static const int SEQ_MISS[] = {4, 5, 6};
 static const int SEQ_EXPL[] = {0, 1, 2};
 
-static Entity *ent_alloc(void) {
+static Entity *ent_alloc(void)
+{
     for (int n = 0; n < MAX_ENTS; n++) {
         int i = (next_slot + n) % MAX_ENTS;
         if (!pool[i].used) {
@@ -144,16 +160,21 @@ static Entity *ent_alloc(void) {
     return NULL;
 }
 
-static void ents_push(Entity *e) { if (nents < MAX_ENTS) ents[nents++] = e; }
+static void ents_push(Entity *e)
+{
+    if (nents < MAX_ENTS) ents[nents++] = e;
+}
 
-static void ents_unshift(Entity *e) {
+static void ents_unshift(Entity *e)
+{
     if (nents >= MAX_ENTS) return;
     memmove(&ents[1], &ents[0], nents * sizeof(ents[0]));
     ents[0] = e;
     nents++;
 }
 
-static void ents_erase(Entity *e) {
+static void ents_erase(Entity *e)
+{
     for (int i = 0; i < nents; i++) {
         if (ents[i] == e) {
             memmove(&ents[i], &ents[i + 1], (nents - i - 1) * sizeof(ents[0]));
@@ -163,31 +184,42 @@ static void ents_erase(Entity *e) {
     }
 }
 
-static void ent_remove(Entity *e) {            /* ig.game.removeEntity */
+static void ent_remove(Entity *e)
+{ /* ig.game.removeEntity */
     e->killed = 1;
     e->ety = TYPE_NONE;
     e->checkAgainst = TYPE_NONE;
     if (ndeferred < MAX_ENTS) deferred[ndeferred++] = e;
 }
 
-static float ent_cx(const Entity *e) { return e->x + e->sx / 2; }
-static float ent_cy(const Entity *e) { return e->y + e->sy / 2; }
+static float ent_cx(const Entity *e)
+{
+    return e->x + e->sx / 2;
+}
+static float ent_cy(const Entity *e)
+{
+    return e->y + e->sy / 2;
+}
 
-static float distance_to(const Entity *a, const Entity *b) {
+static float distance_to(const Entity *a, const Entity *b)
+{
     float xd = ent_cx(a) - ent_cx(b), yd = ent_cy(a) - ent_cy(b);
     return sqrtf(xd * xd + yd * yd);
 }
 
-static float angle_to(const Entity *a, const Entity *b) {
+static float angle_to(const Entity *a, const Entity *b)
+{
     return atan2f(ent_cy(b) - ent_cy(a), ent_cx(b) - ent_cx(a));
 }
 
-static int ent_touches(const Entity *a, const Entity *b) {
+static int ent_touches(const Entity *a, const Entity *b)
+{
     return !(a->x >= b->x + b->sx || a->x + a->sx <= b->x || a->y >= b->y + b->sy || a->y + a->sy <= b->y);
 }
 
 /* ig.Entity.update */
-static float new_velocity(float vel, float friction, float max) {
+static float new_velocity(float vel, float friction, float max)
+{
     if (friction) {
         float delta = friction * zt_tick;
         if (vel - delta > 0) return vel - delta;
@@ -197,7 +229,8 @@ static float new_velocity(float vel, float friction, float max) {
     return flimit(vel, -max, max);
 }
 
-static void ent_update_base(Entity *e) {
+static void ent_update_base(Entity *e)
+{
     e->vx = new_velocity(e->vx, e->fx, e->maxvx);
     e->vy = new_velocity(e->vy, e->fy, e->maxvy);
     e->x += e->vx * zt_tick;
@@ -206,7 +239,8 @@ static void ent_update_base(Entity *e) {
 }
 
 /* ig.Animation.draw */
-static void ent_draw_anim(const Entity *e, float tx, float ty) {
+static void ent_draw_anim(const Entity *e, float tx, float ty)
+{
     const Anim *a = &e->anims[e->cur];
     float bb = e->tw > e->th ? e->tw : e->th;
     if (tx > SYS_W || ty > SYS_H || tx + bb < 0 || ty + bb < 0) return;
@@ -224,14 +258,21 @@ static void ent_draw_anim(const Entity *e, float tx, float ty) {
     if (a->alpha != 1) gx_alpha(1);
 }
 
-static void ent_draw_base(const Entity *e) {
+static void ent_draw_base(const Entity *e)
+{
     ent_draw_anim(e, e->x - e->ox - zg.rscreen_x, e->y - e->oy - zg.rscreen_y);
 }
 
 /* ---------------------------------------------------------------- game state */
 
-typedef struct { int kind; const char *word; float wait; } SpawnItem;
-typedef struct { int kind, count, incEvery; } WaveType;
+typedef struct {
+    int kind;
+    const char *word;
+    float wait;
+} SpawnItem;
+typedef struct {
+    int kind, count, incEvery;
+} WaveType;
 
 static struct {
     int wave;
@@ -260,13 +301,15 @@ static int nwl;
 static const char *wl_queue[2048];
 static int nwl_queue;
 
-static void screen_shake(float strength) {
+static void screen_shake(float strength)
+{
     if (strength > screenShakeAmount) screenShakeAmount = strength;
 }
 
 /* ---------------------------------------------------------------- entity factories */
 
-static Entity *spawn_particle(int kind, float x, float y, float vel) {
+static Entity *spawn_particle(int kind, float x, float y, float vel)
+{
     Entity *e = ent_alloc();
     if (!e) return NULL;
     e->type = kind;
@@ -299,7 +342,8 @@ static Entity *spawn_particle(int kind, float x, float y, float vel) {
     return e;
 }
 
-static void spawn_huge(int kind, float x, float y) {
+static void spawn_huge(int kind, float x, float y)
+{
     Entity *e = ent_alloc();
     if (!e) return;
     e->type = kind;
@@ -311,7 +355,8 @@ static void spawn_huge(int kind, float x, float y) {
     ents_push(e);
 }
 
-static void spawn_emp(float x, float y) {
+static void spawn_emp(float x, float y)
+{
     Entity *e = ent_alloc();
     if (!e) return;
     e->type = ENT_EMP;
@@ -325,7 +370,8 @@ static void spawn_emp(float x, float y) {
     ents_push(e);
 }
 
-static const char *random_word(int l) {
+static const char *random_word(int l)
+{
     if (l >= 2 && l <= 12) return WORDS_BY_LEN[l][(int)(frand() * WORDS_COUNT_BY_LEN[l])];
     static char one[2];
     one[0] = (char)('a' + (int)(frand() * 26));
@@ -333,7 +379,8 @@ static const char *random_word(int l) {
     return one;
 }
 
-static int is_registered_letter(char c) {
+static int is_registered_letter(char c)
+{
     for (int i = 0; i < nents; i++) {
         Entity *e = ents[i];
         if (e->type >= ENT_MINE && e->type <= ENT_BULLET && !e->killed && !e->targeted && e->rem[0] == c) return 1;
@@ -341,7 +388,8 @@ static int is_registered_letter(char c) {
     return 0;
 }
 
-static void enemy_set_word(Entity *e, const char *forced) {
+static void enemy_set_word(Entity *e, const char *forced)
+{
     char w[16];
     if (forced) {
         snprintf(w, sizeof(w), "%s", forced);
@@ -358,7 +406,8 @@ static void enemy_set_word(Entity *e, const char *forced) {
     e->health = (float)strlen(w);
 }
 
-static Entity *spawn_enemy(int type, float x, float y, const char *word, float angle_setting, int at_beginning) {
+static Entity *spawn_enemy(int type, float x, float y, const char *word, float angle_setting, int at_beginning)
+{
     Entity *e = ent_alloc();
     if (!e) return NULL;
     e->type = type;
@@ -376,30 +425,70 @@ static Entity *spawn_enemy(int type, float x, float y, const char *word, float a
 
     switch (type) {
     case ENT_MINE:
-        e->sx = e->sy = 12; e->ox = e->oy = 10;
-        e->sheet = &SPR_MINE; e->tw = e->th = 32;
-        e->speed = 30; e->wmin = 3; e->wmax = 6; e->sfx = SFX_EXPLODE_M;
+        e->sx = e->sy = 12;
+        e->ox = e->oy = 10;
+        e->sheet = &SPR_MINE;
+        e->tw = e->th = 32;
+        e->speed = 30;
+        e->wmin = 3;
+        e->wmax = 6;
+        e->sfx = SFX_EXPLODE_M;
         break;
     case ENT_MISSLE:
-        e->sx = 8; e->sy = 15; e->ox = 6; e->oy = 7;
-        e->sheet = &SPR_MISSLE; e->tw = 20; e->th = 26;
-        e->speed = 35; e->wmin = 2; e->wmax = 5; e->nkill = 10; e->nhit = 2; e->sfx = SFX_EXPLODE_S;
+        e->sx = 8;
+        e->sy = 15;
+        e->ox = 6;
+        e->oy = 7;
+        e->sheet = &SPR_MISSLE;
+        e->tw = 20;
+        e->th = 26;
+        e->speed = 35;
+        e->wmin = 2;
+        e->wmax = 5;
+        e->nkill = 10;
+        e->nhit = 2;
+        e->sfx = SFX_EXPLODE_S;
         break;
     case ENT_DESTROYER:
-        e->sx = 24; e->sy = 34; e->ox = 10; e->oy = 8;
-        e->sheet = &SPR_DESTROYER; e->tw = 43; e->th = 58;
-        e->speed = 20; e->wmin = 7; e->wmax = 10; e->nkill = 40; e->nhit = 10; e->sfx = SFX_EXPLODE_L;
+        e->sx = 24;
+        e->sy = 34;
+        e->ox = 10;
+        e->oy = 8;
+        e->sheet = &SPR_DESTROYER;
+        e->tw = 43;
+        e->th = 58;
+        e->speed = 20;
+        e->wmin = 7;
+        e->wmax = 10;
+        e->nkill = 40;
+        e->nhit = 10;
+        e->sfx = SFX_EXPLODE_L;
         break;
     case ENT_OPPRESSOR:
-        e->sx = 36; e->sy = 58; e->ox = 16; e->oy = 10;
-        e->sheet = &SPR_OPPRESSOR; e->tw = 68; e->th = 88;
-        e->speed = 15; e->wmin = 9; e->wmax = 12; e->nkill = 40; e->nhit = 10; e->sfx = SFX_EXPLODE_L;
+        e->sx = 36;
+        e->sy = 58;
+        e->ox = 16;
+        e->oy = 10;
+        e->sheet = &SPR_OPPRESSOR;
+        e->tw = 68;
+        e->th = 88;
+        e->speed = 15;
+        e->wmin = 9;
+        e->wmax = 12;
+        e->nkill = 40;
+        e->nhit = 10;
+        e->sfx = SFX_EXPLODE_L;
         e->y = y - 18;
         break;
     case ENT_BULLET:
-        e->sx = e->sy = 2; e->ox = 8; e->oy = 11;
-        e->sheet = &SPR_BULLET; e->tw = 20; e->th = 24;
-        e->speed = 50; e->wmin = e->wmax = 1;
+        e->sx = e->sy = 2;
+        e->ox = 8;
+        e->oy = 11;
+        e->sheet = &SPR_BULLET;
+        e->tw = 20;
+        e->th = 24;
+        e->speed = 50;
+        e->wmin = e->wmax = 1;
         break;
     }
     anim_init(&e->anims[0], SEQ_IDLE, 1, 1, 0);
@@ -429,39 +518,53 @@ static Entity *spawn_enemy(int type, float x, float y, const char *word, float a
         break;
     }
 
-    if (at_beginning) ents_unshift(e);
-    else ents_push(e);
+    if (at_beginning)
+        ents_unshift(e);
+    else
+        ents_push(e);
     return e;
 }
 
 /* ---------------------------------------------------------------- enemies */
 
-static void spawn_explosion_particles(Entity *e, int killed) {
+static void spawn_explosion_particles(Entity *e, int killed)
+{
     int num = killed ? e->nkill : e->nhit;
-    for (int i = 0; i < num; i++) spawn_particle(ENT_PARTICLE, e->x, e->y, 60);
+    for (int i = 0; i < num; i++)
+        spawn_particle(ENT_PARTICLE, e->x, e->y, 60);
     float sparks = num / 2.0f;
-    for (int i = 0; i < sparks; i++) spawn_particle(ENT_SPARK, e->x, e->y, 60);
+    for (int i = 0; i < sparks; i++)
+        spawn_particle(ENT_SPARK, e->x, e->y, 60);
 }
 
-static void enemy_kill(Entity *e, int silent) {
+static void enemy_kill(Entity *e, int silent)
+{
     if (currentTarget == e) currentTarget = NULL;
     ent_remove(e);
     if (e->sfx >= 0 && !silent) sound_play(e->sfx);
     if (!silent) {
         timer_set(&lastKillTimer, 0.3f);
         float px = e->x - e->sx / 2, py = e->y - e->sy / 2;
-        for (int i = 0; i < e->wmax; i++) spawn_particle(ENT_SPARK, px, py, 360);
+        for (int i = 0; i < e->wmax; i++)
+            spawn_particle(ENT_SPARK, px, py, 360);
     }
     if (e->type == ENT_MINE) {
         screen_shake(5);
     } else if (e->type == ENT_DESTROYER) {
-        if (!silent) { spawn_huge(ENT_HUGE, e->x + 12, e->y + 22); screen_shake(10); }
+        if (!silent) {
+            spawn_huge(ENT_HUGE, e->x + 12, e->y + 22);
+            screen_shake(10);
+        }
     } else if (e->type == ENT_OPPRESSOR) {
-        if (!silent) { spawn_huge(ENT_HUGE, e->x + 12, e->y + 22); screen_shake(20); }
+        if (!silent) {
+            spawn_huge(ENT_HUGE, e->x + 12, e->y + 22);
+            screen_shake(20);
+        }
     }
 }
 
-static void enemy_hit(Entity *e) {
+static void enemy_hit(Entity *e)
+{
     spawn_explosion_particles(e, e->health <= 1);
     e->vx = -cosf(e->angle) * 20 + frand() * 20;
     e->vy = -sinf(e->angle) * 20 + frand() * 20;
@@ -472,7 +575,8 @@ static void enemy_hit(Entity *e) {
     sound_play(SFX_HIT);
 }
 
-static void enemy_update(Entity *e) {
+static void enemy_update(Entity *e)
+{
     if (timer_delta(&e->hitTimer) > 0) {
         e->vx = cosf(e->angle) * e->speed;
         e->vy = sinf(e->angle) * e->speed;
@@ -482,7 +586,8 @@ static void enemy_update(Entity *e) {
     if (e->hasReticle && timer_delta(&e->reticleTimer) > 0) e->hasReticle = 0;
 }
 
-static void update_missle(Entity *e) {
+static void update_missle(Entity *e)
+{
     float d = timer_delta(&e->targetTimer);
     if (d > 0 && d < 0.7f) {
         float ad = e->angle - angle_to(e, zg.player);
@@ -492,13 +597,15 @@ static void update_missle(Entity *e) {
     enemy_update(e);
 }
 
-static void update_mine(Entity *e) {
+static void update_mine(Entity *e)
+{
     e->angle = angle_to(e, zg.player);
     enemy_update(e);
     e->anims[0].angle += 2 * zt_tick;
 }
 
-static void update_destroyer(Entity *e) {
+static void update_destroyer(Entity *e)
+{
     enemy_update(e);
     if (timer_delta(&e->shootTimer) > 0) {
         timer_reset(&e->shootTimer);
@@ -506,7 +613,8 @@ static void update_destroyer(Entity *e) {
     }
 }
 
-static void update_oppressor(Entity *e) {
+static void update_oppressor(Entity *e)
+{
     enemy_update(e);
     if (timer_delta(&e->shootTimer) > 0) {
         if (distance_to(e, zg.player) > 100) {
@@ -526,7 +634,8 @@ static void update_oppressor(Entity *e) {
 }
 
 /* ig.game.player.kill() is reached through an enemy's check() */
-static void player_kill(Entity *p) {
+static void player_kill(Entity *p)
+{
     game_set_game_over();
     sound_play(SFX_EXPLODE_P);
     spawn_huge(ENT_HUGE_GLITCH, p->x + 12, p->y + 22);
@@ -537,7 +646,8 @@ static void player_kill(Entity *p) {
 
 /* ---------------------------------------------------------------- player, plasma, emp */
 
-static void player_shoot(Entity *p, Entity *target) {
+static void player_shoot(Entity *p, Entity *target)
+{
     p->cur = 1;
     anim_rewind(&p->anims[1]);
     Entity *pl = ent_alloc();
@@ -561,22 +671,27 @@ static void player_shoot(Entity *p, Entity *target) {
     sound_play(SFX_PLASMA);
 }
 
-static void player_miss(Entity *p) {
+static void player_miss(Entity *p)
+{
     p->cur = 2;
     anim_rewind(&p->anims[2]);
     sound_play(SFX_CLICK);
 }
 
-static void update_player(Entity *p) {
+static void update_player(Entity *p)
+{
     if (p->anims[p->cur].loopCount > 0) p->cur = 0;
     float ad = p->angle - p->targetAngle;
-    if (fabsf(ad) < 0.02f) p->angle = p->targetAngle;
-    else p->angle -= ad * zt_tick * 10;
+    if (fabsf(ad) < 0.02f)
+        p->angle = p->targetAngle;
+    else
+        p->angle -= ad * zt_tick * 10;
     p->anims[p->cur].angle = p->angle;
     ent_update_base(p);
 }
 
-static void update_plasma(Entity *e) {
+static void update_plasma(Entity *e)
+{
     Entity *t = e->target;
     if (t && t->id == e->target_id) {
         float cd = distance_to(e, t);
@@ -596,7 +711,8 @@ static void update_plasma(Entity *e) {
     }
 }
 
-static void update_emp(Entity *e) {
+static void update_emp(Entity *e)
+{
     float delta = timer_delta(&e->idleTimer);
     e->alpha = fmap(delta, e->lifetime - e->fadetime, e->lifetime, 1, 0);
     float scale = fmap(e->alpha, 0, 1, 1.7f, 0);
@@ -611,16 +727,21 @@ static void update_emp(Entity *e) {
     if (delta > e->lifetime) ent_remove(e);
 }
 
-static void update_particle(Entity *e) {
+static void update_particle(Entity *e)
+{
     Anim *a = &e->anims[0];
     a->angle += 0.1f * zt_tick;
     float delta = timer_delta(&e->idleTimer);
-    if (delta > e->lifetime) { ent_remove(e); return; }
+    if (delta > e->lifetime) {
+        ent_remove(e);
+        return;
+    }
     a->alpha = fmap(delta, e->lifetime - e->fadetime, e->lifetime, 1, 0);
     ent_update_base(e);
 }
 
-static void update_huge(Entity *e) {
+static void update_huge(Entity *e)
+{
     float delta = timer_delta(&e->idleTimer);
     if (delta > e->lifetime) {
         ent_remove(e);
@@ -630,26 +751,48 @@ static void update_huge(Entity *e) {
     e->alpha = fmap(delta, e->lifetime - e->fadetime, e->lifetime, 1, 0);
 }
 
-static void ent_update(Entity *e) {
+static void ent_update(Entity *e)
+{
     switch (e->type) {
-    case ENT_PLAYER:     update_player(e); break;
-    case ENT_PLASMA:     update_plasma(e); break;
-    case ENT_MINE:       update_mine(e); break;
-    case ENT_MISSLE:     update_missle(e); break;
-    case ENT_DESTROYER:  update_destroyer(e); break;
-    case ENT_OPPRESSOR:  update_oppressor(e); break;
-    case ENT_BULLET:     enemy_update(e); break;
+    case ENT_PLAYER:
+        update_player(e);
+        break;
+    case ENT_PLASMA:
+        update_plasma(e);
+        break;
+    case ENT_MINE:
+        update_mine(e);
+        break;
+    case ENT_MISSLE:
+        update_missle(e);
+        break;
+    case ENT_DESTROYER:
+        update_destroyer(e);
+        break;
+    case ENT_OPPRESSOR:
+        update_oppressor(e);
+        break;
+    case ENT_BULLET:
+        enemy_update(e);
+        break;
     case ENT_PARTICLE:
-    case ENT_SPARK:      update_particle(e); break;
+    case ENT_SPARK:
+        update_particle(e);
+        break;
     case ENT_HUGE:
-    case ENT_HUGE_GLITCH: update_huge(e); break;
-    case ENT_EMP:        update_emp(e); break;
+    case ENT_HUGE_GLITCH:
+        update_huge(e);
+        break;
+    case ENT_EMP:
+        update_emp(e);
+        break;
     }
 }
 
 /* ---------------------------------------------------------------- entity drawing */
 
-static void draw_reticle(const Entity *e) {
+static void draw_reticle(const Entity *e)
+{
     float d = fmap(timer_delta(&e->reticleTimer), -0.5f, 0, 0, 1);
     float scale = (1 - d) * (1 - d) * 4;
     gx_save();
@@ -662,7 +805,8 @@ static void draw_reticle(const Entity *e) {
     gx_alpha(1);
 }
 
-static void draw_huge(const Entity *e) {
+static void draw_huge(const Entity *e)
+{
     float scale = fmap(e->alpha, 0, 1, 10, 0);
     int tex = e->type == ENT_HUGE_GLITCH ? TEX_HUGE_GLITCH : TEX_HUGE;
     gx_save();
@@ -676,12 +820,12 @@ static void draw_huge(const Entity *e) {
         float d = timer_delta(&e->idleTimer);
         if (d < 0.1f || (d > 0.2f && d < 0.3f))
             gx_image(TEX_GL_JPEG, e->x - 240 + (200 - frand() * 400), frand() * SYS_H);
-        if (d < 0.15f || (d > 0.25f && d < 0.35f))
-            gx_image(TEX_GL_STRIPE, 0, frand() * SYS_H);
+        if (d < 0.15f || (d > 0.25f && d < 0.35f)) gx_image(TEX_GL_STRIPE, 0, frand() * SYS_H);
     }
 }
 
-static void draw_emp(const Entity *e) {
+static void draw_emp(const Entity *e)
+{
     float s = fmap(e->alpha, 0, 1, 1.7f, 0);
     float scale = sqrtf(s < 0 ? 0 : s);
     gx_save();
@@ -693,11 +837,16 @@ static void draw_emp(const Entity *e) {
     gx_restore();
 }
 
-static void ent_draw(const Entity *e) {
+static void ent_draw(const Entity *e)
+{
     switch (e->type) {
     case ENT_HUGE:
-    case ENT_HUGE_GLITCH: draw_huge(e); break;
-    case ENT_EMP: draw_emp(e); break;
+    case ENT_HUGE_GLITCH:
+        draw_huge(e);
+        break;
+    case ENT_EMP:
+        draw_emp(e);
+        break;
     default:
         ent_draw_base(e);
         if (e->type >= ENT_MINE && e->type <= ENT_BULLET && e->hasReticle) draw_reticle(e);
@@ -705,7 +854,8 @@ static void ent_draw(const Entity *e) {
     }
 }
 
-static void enemy_draw_label(const Entity *e) {
+static void enemy_draw_label(const Entity *e)
+{
     if (!e->rem[0]) return;
     float w = enemy_text_width(e->word);
     float x = flimit(e->x - 6, w + 2, SYS_W - 1) + zg.rscreen_x;
@@ -718,14 +868,16 @@ static void enemy_draw_label(const Entity *e) {
 
 /* ---------------------------------------------------------------- ZType: targets and shooting */
 
-static void set_multiplier_shown(int m) {
+static void set_multiplier_shown(int m)
+{
     timer_init(&multiplierTimer, 2);
     hasMultiplierTimer = 1;
     multiplierIndex = m - 2;
     sound_play(m == 2 ? SFX_MULTI_2 : SFX_MULTI_3);
 }
 
-static void enemy_target(Entity *e) {
+static void enemy_target(Entity *e)
+{
     e->targeted = 1;
     currentTarget = e;
     ents_erase(e);
@@ -735,7 +887,8 @@ static void enemy_target(Entity *e) {
     sound_play(SFX_TARGET);
 }
 
-static int enemy_is_hit_by(Entity *e, char letter) {
+static int enemy_is_hit_by(Entity *e, char letter)
+{
     char expected = (char)tolower((unsigned char)e->rem[0]);
     letter = (char)tolower((unsigned char)letter);
     if (expected == letter) {
@@ -749,7 +902,8 @@ static int enemy_is_hit_by(Entity *e, char letter) {
     return 0;
 }
 
-void game_cancel_target(void) {
+void game_cancel_target(void)
+{
     if (zg.mode != MODE_GAME || menu_active()) return;
     if (currentTarget) {
         currentTarget->targeted = 0;
@@ -758,7 +912,8 @@ void game_cancel_target(void) {
     }
 }
 
-void game_spawn_emp(void) {
+void game_spawn_emp(void)
+{
     if (zg.mode != MODE_GAME || menu_active() || !zg.player) return;
     if (zg.emps) {
         spawn_emp(zg.player->x + zg.player->sx / 2, zg.player->y + zg.player->sy / 2);
@@ -766,13 +921,15 @@ void game_spawn_emp(void) {
     }
 }
 
-void game_key_letter(char c) {
+void game_key_letter(char c)
+{
     if (zg.mode != MODE_GAME || menu_active()) return;
     if ((unsigned char)c < 33) return;
     if (nbuffered < (int)sizeof(buffered)) buffered[nbuffered++] = (char)tolower((unsigned char)c);
 }
 
-static void shoot_letter(char letter) {
+static void shoot_letter(char letter)
+{
     timer_reset(&idleTimer);
     if (!currentTarget) return;
     Entity *target = currentTarget;
@@ -795,7 +952,8 @@ static void shoot_letter(char letter) {
     }
 }
 
-static void shoot_buffered_letters(void) {
+static void shoot_buffered_letters(void)
+{
     while (nbuffered > 0) {
         char letter = buffered[0];
         memmove(buffered, buffered + 1, --nbuffered);
@@ -817,15 +975,22 @@ static void shoot_buffered_letters(void) {
                     Entity *rp[MAX_ENTS];
                     int rn = 0;
                     for (int j = 0; j < n; j++)
-                        if (strlen(pt[j]->rem) > (size_t)(i + 1) && tolower((unsigned char)pt[j]->rem[i + 1]) == buffered[i])
+                        if (strlen(pt[j]->rem) > (size_t)(i + 1) &&
+                            tolower((unsigned char)pt[j]->rem[i + 1]) == buffered[i])
                             rp[rn++] = pt[j];
-                    if (rn > 0) { memcpy(pt, rp, rn * sizeof(pt[0])); n = rn; }
-                    else break;
+                    if (rn > 0) {
+                        memcpy(pt, rp, rn * sizeof(pt[0]));
+                        n = rn;
+                    } else
+                        break;
                     if (n == 1) break;
                 }
                 for (int i = 0; i < n; i++) {
                     float d = distance_to(zg.player, pt[i]);
-                    if (d < nearest || !best) { nearest = d; best = pt[i]; }
+                    if (d < nearest || !best) {
+                        nearest = d;
+                        best = pt[i];
+                    }
                 }
             }
             if (best) {
@@ -843,7 +1008,8 @@ static void shoot_buffered_letters(void) {
 
 /* ---------------------------------------------------------------- ZType: waves */
 
-static void wordlist_shuffle(void) {
+static void wordlist_shuffle(void)
+{
     memcpy(wl_queue, wl, nwl * sizeof(wl[0]));
     nwl_queue = nwl;
     for (int i = nwl_queue - 1; i > 0; i--) {
@@ -854,12 +1020,14 @@ static void wordlist_shuffle(void) {
     }
 }
 
-static const char *next_wordlist_word(void) {
+static const char *next_wordlist_word(void)
+{
     if (!nwl_queue) wordlist_shuffle();
     return wl_queue[--nwl_queue];
 }
 
-static void next_wave(void) {
+static void next_wave(void)
+{
     W.wave++;
     W.spawnWait = flimit(W.spawnWait * 0.97f, 0.2f, 1);
     W.currentSpawnWait = W.spawnWait;
@@ -870,7 +1038,10 @@ static void next_wave(void) {
     for (int t = 0; t < 3; t++) {
         WaveType *ty = &W.types[t];
         ty->count -= dec;
-        if (W.wave % ty->incEvery == 0) { ty->count++; dec++; }
+        if (W.wave % ty->incEvery == 0) {
+            ty->count++;
+            dec++;
+        }
         for (int s = 0; s < ty->count && W.nspawn < 160; s++) {
             SpawnItem *it = &W.spawn[W.nspawn++];
             it->kind = ty->kind;
@@ -878,7 +1049,7 @@ static void next_wave(void) {
             it->word = nwl ? next_wordlist_word() : NULL;
         }
     }
-    for (int i = W.nspawn - 1; i > 0; i--) {       /* spawn.sort(random) */
+    for (int i = W.nspawn - 1; i > 0; i--) { /* spawn.sort(random) */
         int j = (int)(frand() * (i + 1));
         SpawnItem tmp = W.spawn[i];
         W.spawn[i] = W.spawn[j];
@@ -886,7 +1057,8 @@ static void next_wave(void) {
     }
 }
 
-static void spawn_current_wave(void) {
+static void spawn_current_wave(void)
+{
     if (!W.nspawn) {
         if (nents <= 1 && !hasWaveEnd) {
             timer_init(&waveEndTimer, 2);
@@ -906,7 +1078,8 @@ static void spawn_current_wave(void) {
 
 /* ---------------------------------------------------------------- ZType: state changes */
 
-static void game_reset(void) {
+static void game_reset(void)
+{
     memset(pool, 0, sizeof(pool));
     nents = 0;
     ndeferred = 0;
@@ -937,7 +1110,8 @@ static void game_reset(void) {
     zg.player = NULL;
 }
 
-void game_set_title(void) {
+void game_set_title(void)
+{
     game_reset();
     zg.mode = MODE_TITLE;
     menu_open_title();
@@ -945,7 +1119,8 @@ void game_set_title(void) {
     zg.has_transition = 0;
 }
 
-static void game_set_game_state(void) {
+static void game_set_game_state(void)
+{
     game_reset();
     Entity *p = ent_alloc();
     p->type = ENT_PLAYER;
@@ -967,7 +1142,8 @@ static void game_set_game_state(void) {
     zg.emps = 3;
 }
 
-void game_set_game(void) {
+void game_set_game(void)
+{
     game_set_game_state();
     timer_init(&zg.transition, 2);
     zg.has_transition = 1;
@@ -975,7 +1151,8 @@ void game_set_game(void) {
     zg.wave = W.wave;
 }
 
-void game_set_game_over(void) {
+void game_set_game_over(void)
+{
     if (zg.score > zg.personalBest) {
         zg.isPersonalBest = 1;
         zg.personalBest = zg.score;
@@ -985,7 +1162,8 @@ void game_set_game_over(void) {
     music_fade_out(1);
 }
 
-void game_show_game_over(void) {
+void game_show_game_over(void)
+{
     stats_add_game(zg.score, zg.wave, zg.longestStreak,
                    zg.hits ? (float)zg.hits / (zg.hits + zg.misses) * 100.0f : 0.0f);
     menu_open_game_over();
@@ -993,21 +1171,23 @@ void game_show_game_over(void) {
 
 /* ---------------------------------------------------------------- ZType: update */
 
-static void check_entities(void) {
+static void check_entities(void)
+{
     Entity *p = zg.player;
     if (!p || p->killed) return;
     for (int i = 0; i < nents; i++) {
         Entity *e = ents[i];
         if (e->type >= ENT_MINE && e->type <= ENT_BULLET && !e->killed && e->checkAgainst == TYPE_A &&
             p->ety == TYPE_A && ent_touches(e, p)) {
-            player_kill(p);              /* other.kill() */
-            enemy_kill(e, 0);            /* this.kill() */
+            player_kill(p);   /* other.kill() */
+            enemy_kill(e, 0); /* this.kill() */
             return;
         }
     }
 }
 
-static void game_update_entities(void) {
+static void game_update_entities(void)
+{
     for (int i = 0; i < nents; i++) {
         Entity *e = ents[i];
         if (!e->killed) ent_update(e);
@@ -1020,15 +1200,17 @@ static void game_update_entities(void) {
     ndeferred = 0;
 }
 
-void game_update(void) {
+void game_update(void)
+{
     if (zt_in.menu) {
         if (menu_kind() == MENU_SETTINGS) {
             menu_close();
             if (zg.mode == MODE_TITLE) game_set_title();
-        } else if (!menu_active()) menu_open_settings();
+        } else if (!menu_active())
+            menu_open_settings();
     }
     if (menu_active()) {
-        zg.yScroll -= 100 * zt_tick;      /* backgroundMaps[0].scroll.y -= 100 * tick */
+        zg.yScroll -= 100 * zt_tick; /* backgroundMaps[0].scroll.y -= 100 * tick */
         menu_update();
         if (menu_kind() != MENU_GAMEOVER) return;
     }
@@ -1040,8 +1222,10 @@ void game_update(void) {
         spawn_current_wave();
         if (!menu_active() && zt_in.click && zt_in.mouse_x < 64 && zt_in.mouse_y < 64) menu_open_settings();
     } else if (zt_in.ok) {
-        if (zg.mode == MODE_TITLE) game_set_game();
-        else if ((zg.mode == MODE_GAME_OVER && menu_active() && menu_game_over_age() > 1.5f) || zg.mode != MODE_GAME_OVER)
+        if (zg.mode == MODE_TITLE)
+            game_set_game();
+        else if ((zg.mode == MODE_GAME_OVER && menu_active() && menu_game_over_age() > 1.5f) ||
+                 zg.mode != MODE_GAME_OVER)
             game_set_title();
     }
 
@@ -1066,14 +1250,16 @@ void game_update(void) {
 
 /* ---------------------------------------------------------------- ZType: drawing */
 
-void game_draw_stars(float scroll) {
+void game_draw_stars(float scroll)
+{
     /* stars.jpg is drawn at 0.75 scale: draw(0, scroll - h) and draw(0, scroll) */
     float h = STARS_SRC_H * 0.75f;
     gx_image_sized(TEX_STARS, 0, 0.75f * scroll - h, SYS_W, h);
     gx_image_sized(TEX_STARS, 0, 0.75f * scroll, SYS_W, h);
 }
 
-static void draw_grid(void) {
+static void draw_grid(void)
+{
     /* ig.BackgroundMap drawTiled with a single 620px tile, repeating */
     float ts = GRID_TILE;
     float scrollY = zg.yScroll;
@@ -1086,7 +1272,8 @@ static void draw_grid(void) {
     }
 }
 
-static void draw_multiplier_bar(float x, float y) {
+static void draw_multiplier_bar(float x, float y)
+{
     float multiLength = 1 - (75.0f / (75.0f + zg.streak * 2));
     float width = 640;
     if (zg.streak > 0) gx_fill(x, y, width * multiLength, 2, 0x4DFED2);
@@ -1098,7 +1285,8 @@ static void draw_multiplier_bar(float x, float y) {
     }
 }
 
-static void draw_keyboard(void) {
+static void draw_keyboard(void)
+{
     /* ig.Keyboard.drawMinimal */
     gx_save();
     gx_alpha(1);
@@ -1111,7 +1299,8 @@ static void draw_keyboard(void) {
     gx_restore();
 }
 
-static void draw_ui(void) {
+static void draw_ui(void)
+{
     if (hasWaveEnd) {
         float d = -timer_delta(&waveEndTimer);
         float a = d > 1.7f ? fmap(d, 2, 1.7f, 0, 1) : d < 1 ? fmap(d, 1, 0, 1, 0) : 1;
@@ -1135,7 +1324,8 @@ static void draw_ui(void) {
     draw_keyboard();
 }
 
-static void draw_game(void) {
+static void draw_game(void)
+{
     game_draw_stars(zg.yScroll2);
 
     gx_alpha(0.8f);
@@ -1147,7 +1337,8 @@ static void draw_game(void) {
     gx_alpha(1);
 
     gx_lighter(1);
-    for (int i = 0; i < nents; i++) ent_draw(ents[i]);
+    for (int i = 0; i < nents; i++)
+        ent_draw(ents[i]);
     gx_lighter(0);
 
     for (int i = 0; i < nents; i++) {
@@ -1157,7 +1348,8 @@ static void draw_game(void) {
     if (zg.mode == MODE_GAME) draw_ui();
 }
 
-void game_draw(void) {
+void game_draw(void)
+{
     if (zg.mode == MODE_GAME || zg.mode == MODE_GAME_OVER) draw_game();
     if (menu_active()) {
         menu_draw();
@@ -1168,8 +1360,14 @@ void game_draw(void) {
             float dt = 2 - (timer_delta(&zg.transition) * -1);
             /* ig.ease.inOutBack(dt, 400, move, 2): the ship slides from the title position to the game position */
             float t = dt / 1.0f, c = PLAYER_SY - 400, sv = 1.70158f, v;
-            if (t < 1) { sv *= 1.525f; v = c / 2 * (t * t * ((sv + 1) * t - sv)) + 400; }
-            else { t -= 2; sv *= 1.525f; v = c / 2 * (t * t * ((sv + 1) * t + sv) + 2) + 400; }
+            if (t < 1) {
+                sv *= 1.525f;
+                v = c / 2 * (t * t * ((sv + 1) * t - sv)) + 400;
+            } else {
+                t -= 2;
+                sv *= 1.525f;
+                v = c / 2 * (t * t * ((sv + 1) * t + sv) + 2) + 400;
+            }
             menu_set_transition(dt / 2, 1 - dt / 2, zg.player ? &v : NULL);
             if (zg.player) zg.player->y = v;
             if (dt > 2) {
@@ -1182,29 +1380,34 @@ void game_draw(void) {
 
 /* ---------------------------------------------------------------- init, custom text */
 
-void game_init(void) {
+void game_init(void)
+{
     memset(&zg, 0, sizeof(zg));
     zg.personalBest = stats_personal_best();
     game_set_title();
 }
 
 #ifdef ZT_TEST_SCRIPT
-char game_test_next_letter(void) {
+char game_test_next_letter(void)
+{
     Entity *t = currentTarget;
     if (t && (t->killed || t->dead || !t->rem[0])) t = NULL;
     for (int i = 0; !t && i < nents; i++) {
         Entity *e = ents[i];
-        if (e->type >= ENT_MINE && e->type <= ENT_BULLET && !e->killed && !e->dead && e->rem[0] &&
-            (!t || e->y > t->y))
+        if (e->type >= ENT_MINE && e->type <= ENT_BULLET && !e->killed && !e->dead && e->rem[0] && (!t || e->y > t->y))
             t = e;
     }
     return t ? t->rem[0] : 0;
 }
 #endif
 
-int game_has_custom_words(void) { return nwl > 0; }
+int game_has_custom_words(void)
+{
+    return nwl > 0;
+}
 
-int game_load_words(const char *text) {
+int game_load_words(const char *text)
+{
     /* ZType.extractWords(text, true): words are runs of letters; apostrophes are dropped */
     size_t len = strlen(text);
     char *buf = malloc(len + 2);
@@ -1215,7 +1418,10 @@ int game_load_words(const char *text) {
     for (const char *p = text;; p++) {
         unsigned char c = (unsigned char)*p;
         if (isalpha(c)) {
-            if (!inword) { inword = 1; start = o; }
+            if (!inword) {
+                inword = 1;
+                start = o;
+            }
             buf[o++] = (char)c;
         } else if (c == '\'' && inword) {
             /* "don't" -> "dont" */
