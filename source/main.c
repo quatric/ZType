@@ -26,15 +26,22 @@ float zt_tick;
 Input zt_in;
 
 static volatile int quit;
-static void on_reset(void) { quit = 1; }
-static void on_power(void) { quit = 1; }
+static void on_reset(void)
+{
+    quit = 1;
+}
+static void on_power(void)
+{
+    quit = 1;
+}
 
 /* ---------------------------------------------------------------- the page around the canvas */
 
 #define SHADOW_W 30.0f
 
 /* canvas { box-shadow: 0 0 30px black }: a gaussian falloff, drawn in a few linear strips */
-static void draw_canvas_shadow(float cx) {
+static void draw_canvas_shadow(float cx)
+{
     static const float a[5] = {0.5f, 0.31f, 0.16f, 0.067f, 0.0f};
     const float step = SHADOW_W / 4;
     for (int k = 0; k < 4; k++) {
@@ -49,7 +56,8 @@ static void draw_canvas_shadow(float cx) {
 static wiiupdate_popup upd;
 static int upd_open;
 
-static void draw_update_popup(void) {
+static void draw_update_popup(void)
+{
     float pw = (float)gx_page_width(), w = 600, h = upd.progress >= 0 || upd.detail[0] ? 210 : 176;
     float x = (pw - w) / 2, y = (PAGE_H - h) / 2;
     gx_save();
@@ -74,7 +82,8 @@ static void draw_update_popup(void) {
     gx_restore();
 }
 
-static void draw_page(void) {
+static void draw_page(void)
+{
     int pw = gx_page_width();
     gx_image_tiled(TEX_PAGE, 0, 0, (float)pw, PAGE_H, 512, 512, 0, 0);
 
@@ -94,7 +103,8 @@ static void draw_page(void) {
 
 /* ---------------------------------------------------------------- input */
 
-static void poll_input(void) {
+static void poll_input(void)
+{
     memset(&zt_in, 0, sizeof(zt_in));
     zt_in.mouse_x = zt_in.mouse_y = -1;
 
@@ -115,14 +125,31 @@ static void poll_input(void) {
     while (INPUT_KeyPop(&ke)) {
         switch (ke.code) {
         case 0x28: /* Enter */
-        case 0x58: zt_in.ok = 1; zt_in.enter = 1; break; /* keypad Enter */
-        case 0x2C: zt_in.ok = 1; break;                  /* Space */
-        case 0x29: zt_in.menu = 1; break;                /* Escape */
-        case 0x2A: zt_in.back = 1; break;                /* Backspace */
-        case 0x52: zt_in.up = 1; break;
-        case 0x51: zt_in.down = 1; break;
-        case 0x50: zt_in.left = 1; break;
-        case 0x4F: zt_in.right = 1; break;
+        case 0x58:
+            zt_in.ok = 1;
+            zt_in.enter = 1;
+            break; /* keypad Enter */
+        case 0x2C:
+            zt_in.ok = 1;
+            break; /* Space */
+        case 0x29:
+            zt_in.menu = 1;
+            break; /* Escape */
+        case 0x2A:
+            zt_in.back = 1;
+            break; /* Backspace */
+        case 0x52:
+            zt_in.up = 1;
+            break;
+        case 0x51:
+            zt_in.down = 1;
+            break;
+        case 0x50:
+            zt_in.left = 1;
+            break;
+        case 0x4F:
+            zt_in.right = 1;
+            break;
         default:
             if (ke.ch == 'i' || ke.ch == 'I') zt_in.info = 1;
             if (ke.ch > 32 && ke.ch < 127 && !upd_open) game_key_letter(ke.ch);
@@ -135,28 +162,32 @@ static void poll_input(void) {
 
 #ifdef ZT_TEST_SCRIPT
 enum { A_OK = 1, A_MENU, A_INFO, A_UP, A_DOWN, A_RIGHT, A_WAIT_GAME_OVER, A_AUTO_ON, A_AUTO_OFF };
-static const struct { float wait; int action; } script[] = {
-    { 6, A_OK },            /* new game */
-    { 6, A_AUTO_ON },       /* an autopilot types the words */
-    { 14, A_AUTO_OFF },
-    { 3, A_MENU },          /* pause */
-    { 2, A_RIGHT },
-    { 2, A_MENU },          /* resume */
-    { 0, A_WAIT_GAME_OVER },
-    { 8, A_OK },            /* back to the title */
-    { 4, A_INFO },          /* credits */
-    { 3, A_OK },
-    { 3, A_DOWN },
-    { 0.3f, A_DOWN },
-    { 0.3f, A_OK },         /* my stats */
-    { 3, A_OK },            /* close */
-    { 2, A_UP },
-    { 0.3f, A_OK },         /* settings */
-    { 4, A_RIGHT },
-    { 2, A_MENU },          /* back to the title */
+static const struct {
+    float wait;
+    int action;
+} script[] = {
+    {6, A_OK},      /* new game */
+    {6, A_AUTO_ON}, /* an autopilot types the words */
+    {14, A_AUTO_OFF},
+    {3, A_MENU}, /* pause */
+    {2, A_RIGHT},
+    {2, A_MENU}, /* resume */
+    {0, A_WAIT_GAME_OVER},
+    {8, A_OK},   /* back to the title */
+    {4, A_INFO}, /* credits */
+    {3, A_OK},
+    {3, A_DOWN},
+    {0.3f, A_DOWN},
+    {0.3f, A_OK}, /* my stats */
+    {3, A_OK},    /* close */
+    {2, A_UP},
+    {0.3f, A_OK}, /* settings */
+    {4, A_RIGHT},
+    {2, A_MENU}, /* back to the title */
 };
 
-static void run_script(void) {
+static void run_script(void)
+{
     static int step, autopilot;
     static double t0, last_key;
     if (autopilot && zt_time - last_key > 0.14) {
@@ -166,19 +197,38 @@ static void run_script(void) {
     }
     if (step >= (int)(sizeof(script) / sizeof(script[0]))) return;
     if (script[step].action == A_WAIT_GAME_OVER) {
-        if (zg.mode == MODE_GAME_OVER && menu_kind() == MENU_GAMEOVER) { step++; t0 = zt_time; }
+        if (zg.mode == MODE_GAME_OVER && menu_kind() == MENU_GAMEOVER) {
+            step++;
+            t0 = zt_time;
+        }
         return;
     }
     if (zt_time - t0 < script[step].wait) return;
     switch (script[step].action) {
-    case A_OK: zt_in.ok = 1; break;
-    case A_MENU: zt_in.menu = 1; break;
-    case A_INFO: zt_in.info = 1; break;
-    case A_UP: zt_in.up = 1; break;
-    case A_DOWN: zt_in.down = 1; break;
-    case A_RIGHT: zt_in.right = 1; break;
-    case A_AUTO_ON: autopilot = 1; break;
-    case A_AUTO_OFF: autopilot = 0; break;
+    case A_OK:
+        zt_in.ok = 1;
+        break;
+    case A_MENU:
+        zt_in.menu = 1;
+        break;
+    case A_INFO:
+        zt_in.info = 1;
+        break;
+    case A_UP:
+        zt_in.up = 1;
+        break;
+    case A_DOWN:
+        zt_in.down = 1;
+        break;
+    case A_RIGHT:
+        zt_in.right = 1;
+        break;
+    case A_AUTO_ON:
+        autopilot = 1;
+        break;
+    case A_AUTO_OFF:
+        autopilot = 0;
+        break;
     }
     step++;
     t0 = zt_time;
@@ -187,7 +237,8 @@ static void run_script(void) {
 
 /* ---------------------------------------------------------------- main */
 
-int main(int argc, char **argv) {
+int main(int argc, char **argv)
+{
     /* Every controller as Wii Remote buttons; the keyboard types (no key-to-button map). */
     INPUT_InitEx(INPUT_INIT_NO_POINTER | INPUT_INIT_NO_MOUSE);
     INPUT_KeyboardMapClear();
@@ -201,7 +252,8 @@ int main(int argc, char **argv) {
 
 #ifdef ZT_TEST_SCRIPT
     srand(1234);
-    for (int i = 0; i < 24; i++) stats_add_game(60 + i * 9 + (int)(frand() * 45), 3 + i / 4, 8 + i, 70 + frand() * 25);
+    for (int i = 0; i < 24; i++)
+        stats_add_game(60 + i * 9 + (int)(frand() * 45), 3 + i / 4, 8 + i, 70 + frand() * 25);
 #else
     srand((unsigned)gettime());
 #endif
@@ -242,8 +294,10 @@ int main(int argc, char **argv) {
 #ifdef ZT_SHOW_FPS
         u64 p0 = gettime();
 #endif
-        if (menu_modal_open()) menu_update();
-        else game_update();
+        if (menu_modal_open())
+            menu_update();
+        else
+            game_update();
         music_update(dt);
 
         gx_begin_frame();
@@ -254,15 +308,19 @@ int main(int argc, char **argv) {
 #ifdef ZT_SHOW_FPS
         {
             static char fps[96];
-            static float acc; static int frames;
+            static float acc;
+            static int frames;
             u64 p2 = gettime();
-            acc += dt; frames++;
+            acc += dt;
+            frames++;
             if (acc >= 0.5f) {
                 snprintf(fps, sizeof fps, "%.1f fps  upd %.1f  draw %.1f ms", frames / acc,
                          ticks_to_microsecs(p1 - p0) / 1000.0f, ticks_to_microsecs(p2 - p1) / 1000.0f);
-                acc = 0; frames = 0;
+                acc = 0;
+                frames = 0;
             }
-            gx_save(); gx_alpha(1);
+            gx_save();
+            gx_alpha(1);
             gx_fill(0, 0, 420, 36, 0x000000);
             sans_text(28, fps, 8, 4, ALIGN_LEFT, 0xffff00);
             gx_restore();
