@@ -237,6 +237,9 @@ static void run_script(void)
 
 /* ---------------------------------------------------------------- main */
 
+/* Crash reports go here, only if the user presses A after a crash */
+#define CRASH_DSN "https://603b984a34b615f313d8b48f672f0e63@o107347.ingest.us.sentry.io/4512624614572032"
+
 int main(int argc, char **argv)
 {
     /* Every controller as Wii Remote buttons; the keyboard types (no key-to-button map). */
@@ -260,6 +263,7 @@ int main(int argc, char **argv)
     game_init();
     WIIUPDATE_SetAppPath(argc > 0 ? argv[0] : NULL);
     WIIUPDATE_Start("quatric", "zType-wii", APP_VERSION);
+    WIIUPDATE_CrashInit("zType-wii", APP_VERSION, CRASH_DSN, NULL); /* the update popup asks before sending */
 
     u64 last = gettime();
     while (!quit) {
