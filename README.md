@@ -6,7 +6,7 @@ A port of Dominic Szablewski's [ZType](https://zty.pe/) typing shooter for the N
 
 ## Download
 
-Grab the latest build from the [latest release](../../releases/latest): `typeshot-wii.zip`. Every push to the main branch refreshes it, and tagged versions get their own entry on the [releases page](../../releases).
+Grab the newest version from the [latest release](../../releases/latest): `typeshot-wii.zip`. Each version has its own entry on the [releases page](../../releases).
 
 1. Extract `typeshot-wii.zip` to the root of your SD card (or USB drive).
 2. Open ZType (Wii) from the Homebrew Channel.
