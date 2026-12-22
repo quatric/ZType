@@ -8,6 +8,7 @@
 
 #define SAVE_DIR       "sd:/apps/typeshot"
 #define STATS_FILE     SAVE_DIR "/stats.dat"
+#define TEMP_FILE      SAVE_DIR "/stats.tmp"
 #define OLD_SCORE_FILE SAVE_DIR "/highscore.dat"
 #define TEXT_FILE      SAVE_DIR "/text.txt"
 
@@ -30,13 +31,26 @@ static void save_all(void)
     if (!sdOK) return;
     mkdir("sd:/apps", 0777);
     mkdir(SAVE_DIR, 0777);
-    FILE *f = fopen(STATS_FILE, "w");
+    /* write a new file next to the old one, so a full card or the power going leaves the old scores alone */
+    FILE *f = fopen(TEMP_FILE, "w");
     if (!f) return;
     fprintf(f, "ZTYPE 1\nbest %d\nvolume %.2f %.2f\n", best, sound_vol, music_vol);
     for (int i = 0; i < ngames; i++)
         fprintf(f, "game %ld %d %d %d %.3f\n", games[i].created, games[i].score, games[i].wave, games[i].streak,
                 games[i].accuracy);
-    fclose(f);
+    int failed = ferror(f);
+    if (fclose(f) != 0) failed = 1;
+    if (failed) {
+        remove(TEMP_FILE);
+        return;
+    }
+    remove(STATS_FILE); /* rename does not replace a file on FAT */
+    rename(TEMP_FILE, STATS_FILE);
+}
+
+static float clamp_volume(float v)
+{
+    return v >= 0 ? (v > 1 ? 1 : v) : 0; /* a NaN is 0 too */
 }
 
 void stats_init(void)
@@ -47,6 +61,8 @@ void stats_init(void)
 #endif
     if (!sdOK) return;
     FILE *f = fopen(STATS_FILE, "r");
+    if (!f && rename(TEMP_FILE, STATS_FILE) == 0)
+        f = fopen(STATS_FILE, "r"); /* the power went between the last two steps of a save */
     if (f) {
         char line[128];
         while (fgets(line, sizeof(line), f)) {
@@ -56,8 +72,8 @@ void stats_init(void)
             if (sscanf(line, "best %d", &a) == 1)
                 best = a;
             else if (sscanf(line, "volume %f %f", &x, &y) == 2) {
-                sound_vol = x;
-                music_vol = y;
+                sound_vol = clamp_volume(x);
+                music_vol = clamp_volume(y);
             } else if (sscanf(line, "game %ld %d %d %d %f", &t, &a, &b, &c, &x) == 5 && ngames < STATS_MAX)
                 games[ngames++] = (GameRec){a, b, c, x, t};
         }
